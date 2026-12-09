@@ -1,0 +1,6 @@
+{
+  "parent": "tsurugi:item/tsurugi_blade_base",
+  "textures": {
+    "layer0": "tsurugi:item/shinkai_katana"
+  }
+}
