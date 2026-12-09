@@ -1,0 +1,163 @@
+package net.tsurugi.entity;
+
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerBossEvent;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.BossEvent;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
+import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
+import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.tsurugi.ModItems;
+import net.tsurugi.world.DojoData;
+
+/**
+ * Masamune the blacksmith, master of the dojo. He stands still, and nothing can hurt him, until all 30 of his students
+ * are dead. Then he fights like they do, with twice Shinkai the blacksmith's health (600) and armour (48, toughness 8).
+ * His odachi sets what it cuts alight.
+ */
+public class MasamuneBlacksmith extends DojoWarrior {
+    private final ServerBossEvent bossBar = new ServerBossEvent(
+            Component.translatable("entity.tsurugi.masamune"), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS);
+    /** The students have fallen: he fights. */
+    private boolean boss;
+
+    public MasamuneBlacksmith(EntityType<? extends MasamuneBlacksmith> type, Level level) {
+        super(type, level);
+        this.xpReward = 200;
+        this.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(ModItems.MASAMUNE_BLADE.get()));
+        this.setDropChance(EquipmentSlot.MAINHAND, 0.0F);
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Monster.createMonsterAttributes()
+                .add(Attributes.MAX_HEALTH, 600.0)
+                .add(Attributes.MOVEMENT_SPEED, 0.32)
+                .add(Attributes.ATTACK_DAMAGE, 32.0)
+                .add(Attributes.FOLLOW_RANGE, 64.0)
+                .add(Attributes.ARMOR, 48.0)
+                .add(Attributes.ARMOR_TOUGHNESS, 8.0)
+                .add(Attributes.KNOCKBACK_RESISTANCE, 1.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        targetSelector.addGoal(1, new HurtByTargetGoal(this));
+        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, false));
+        targetHostiles();
+    }
+
+    @Override
+    protected boolean holdsStill() {
+        return !boss;
+    }
+
+    @Override
+    protected float minHit() {
+        return 20.0F;
+    }
+
+    @Override
+    protected float maxHit() {
+        return 60.0F;
+    }
+
+    @Override
+    protected float bonus() {
+        return net.tsurugi.suit.MasamuneMoves.hotBonus(this);
+    }
+
+    @Override
+    protected void onStrike(LivingEntity target) {
+        target.igniteForSeconds(6.0F);
+        net.tsurugi.suit.MasamuneMoves.onHotHit(this, target);
+    }
+
+    /** Nothing but /kill touches him while his students live. */
+    @Override
+    public boolean isInvulnerableTo(DamageSource src) {
+        return (!boss && !src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) || super.isInvulnerableTo(src);
+    }
+
+    @Override
+    public boolean isPushable() {
+        return boss && super.isPushable();
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        tag.putBoolean("Boss", boss);
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        boss = tag.getBoolean("Boss");
+        if (boss) {
+            bossBar.setColor(BossEvent.BossBarColor.RED);
+        }
+    }
+
+    @Override
+    public void startSeenByPlayer(ServerPlayer p) {
+        super.startSeenByPlayer(p);
+        bossBar.addPlayer(p);
+    }
+
+    @Override
+    public void stopSeenByPlayer(ServerPlayer p) {
+        super.stopSeenByPlayer(p);
+        bossBar.removePlayer(p);
+    }
+
+    @Override
+    protected void customServerAiStep() {
+        if (!boss && tickCount % 20 == 0 && level() instanceof ServerLevel sl && dojoKey() != 0L) {
+            int left = DojoData.get(sl).remaining(dojoKey());
+            if (left <= 0) {
+                awaken(sl);
+            } else {
+                bossBar.setProgress(left / (float) DojoData.STUDENTS);
+            }
+        }
+        super.customServerAiStep();
+        if (boss) {
+            bossBar.setProgress(getHealth() / getMaxHealth());
+            if (tickCount % 10 == 0) net.tsurugi.suit.MasamuneMoves.think(this); // his seven tools (six moves) once he fights
+        }
+    }
+
+    private void awaken(ServerLevel sl) {
+        boss = true;
+        bossBar.setColor(BossEvent.BossBarColor.RED);
+        setHealth(getMaxHealth());
+        sl.playSound(null, blockPosition(), SoundEvents.BEACON_ACTIVATE, SoundSource.HOSTILE, 3.0F, 0.6F);
+        for (ServerPlayer p : sl.players()) {
+            if (p.distanceToSqr(this) < 150.0 * 150.0) {
+                p.sendSystemMessage(Component.translatable("msg.tsurugi.masamune.fallen"));
+            }
+        }
+    }
+
+    /** Beating him drops his odachi (the four armour pieces are in the dojo's chests). */
+    @Override
+    public void die(DamageSource src) {
+        boolean first = !dead && !isRemoved();
+        super.die(src);
+        if (first && !level().isClientSide) spawnAtLocation(new ItemStack(ModItems.MASAMUNE_ODACHI.get()));
+    }
+}
