@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "tsurugi:tsurugi_vessel"
+    },
+    {
+      "item": "tsurugi:shinkai_chestplate"
+    },
+    {
+      "item": "tsurugi:shinkai_leggings"
+    },
+    {
+      "item": "tsurugi:shinkai_boots"
+    },
+    {
+      "item": "tsurugi:shinkai_helmet"
+    },
+    {
+      "item": "tsurugi:shinkai_katana"
+    }
+  ],
+  "result": {
+    "id": "tsurugi:tsurugi_vessel_shinkai",
+    "count": 1
+  }
+}
