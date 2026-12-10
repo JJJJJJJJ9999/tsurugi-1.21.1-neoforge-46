@@ -1,0 +1,7 @@
+{
+  "type": "tsurugi:masamune_dojo",
+  "biomes": "#tsurugi:has_structure/masamune_dojo",
+  "step": "surface_structures",
+  "spawn_overrides": {},
+  "terrain_adaptation": "none"
+}

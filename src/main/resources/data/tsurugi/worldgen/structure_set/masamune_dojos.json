@@ -1,0 +1,18 @@
+{
+  "structures": [
+    {
+      "structure": "tsurugi:masamune_dojo",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 36,
+    "separation": 18,
+    "salt": 1388337711,
+    "exclusion_zone": {
+      "other_set": "tsurugi:shinkai_workshops",
+      "chunk_count": 10
+    }
+  }
+}
