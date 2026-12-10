@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "tsurugi:tsurugi_vessel"
+    },
+    {
+      "item": "tsurugi:masamune_chestplate"
+    },
+    {
+      "item": "tsurugi:masamune_leggings"
+    },
+    {
+      "item": "tsurugi:masamune_boots"
+    },
+    {
+      "item": "tsurugi:masamune_helmet"
+    },
+    {
+      "item": "tsurugi:masamune_odachi"
+    }
+  ],
+  "result": {
+    "id": "tsurugi:tsurugi_vessel_masamune",
+    "count": 1
+  }
+}
