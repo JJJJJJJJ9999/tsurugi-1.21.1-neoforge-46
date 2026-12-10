@@ -1,0 +1,28 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    {
+      "item": "tsurugi:tsurugi_vessel"
+    },
+    {
+      "item": "tsurugi:burroughs_chestplate"
+    },
+    {
+      "item": "tsurugi:burroughs_leggings"
+    },
+    {
+      "item": "tsurugi:burroughs_boots"
+    },
+    {
+      "item": "tsurugi:burroughs_helmet"
+    },
+    {
+      "item": "tsurugi:burroughs_wristblade"
+    }
+  ],
+  "result": {
+    "id": "tsurugi:tsurugi_vessel_burroughs",
+    "count": 1
+  }
+}
